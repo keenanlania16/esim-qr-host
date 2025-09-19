@@ -1,50 +1,69 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>QR</title>
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
-    />
-    <style>
-      html,
-      body {
-        height: 100%;
-        margin: 0;
+<head>
+  <meta charset="utf-8" />
+  <title>eSIM QR</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid; place-items: center; background: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    img, canvas { max-width: 90vw; max-height: 75vh; height: auto; width: auto; display: block; }
+    .msg { color: #444; padding: 16px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- QR fallback lib (only used when ?lpa= is provided) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const root = document.getElementById('root');
+
+      // Prefer src= (could be https URL or data:image/png;base64,...)
+      const rawSrc = params.get('src');
+      // Or accept lpa= to generate the QR on the page
+      const rawLpa = params.get('lpa');
+
+      // Helper: basic allowlist (optional but safer)
+      function allowedSrc(u) {
+        // permit https images and data:image/png;base64
+        return /^https:\/\/.+/i.test(u) || /^data:image\/png;base64,/i.test(u);
       }
-      body {
-        display: grid;
-        place-items: center;
-        background: #fff;
-        font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto,
-          Helvetica, Arial;
+
+      if (rawSrc) {
+        // Query params must be URL-encoded! Decode here.
+        const src = decodeURIComponent(rawSrc);
+        if (!allowedSrc(src)) {
+          root.innerHTML = '<div class="msg">Blocked src. Only https or data:image/png;base64 are allowed.</div>';
+          return;
+        }
+        const img = document.createElement('img');
+        img.alt = 'eSIM QR';
+        img.src = src;
+        root.appendChild(img);
+        return;
       }
-      img {
-        max-width: 90vw;
-        max-height: 75vh;
-        height: auto;
-        width: auto;
-        display: block;
+
+      if (rawLpa) {
+        const lpa = decodeURIComponent(rawLpa);
+        const canvas = document.createElement('canvas');
+        root.appendChild(canvas);
+        // Draw QR from LPA payload
+        new QRious({
+          element: canvas,
+          value: lpa,
+          size: Math.floor(Math.min(window.innerWidth, window.innerHeight) * 0.84)
+        });
+        return;
       }
-      .cta {
-        margin-top: 20px;
-      }
-      .cta a {
-        display: inline-block;
-        padding: 12px 16px;
-        border-radius: 10px;
-        border: 1px solid #ddd;
-        text-decoration: none;
-        color: #111;
-      }
-    </style>
-  </head>
-  <body>
-    <!-- Replace with your data URL -->
-    <img
-      src="data:image/png;base64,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"
-      alt="QR code"
-    />
-  </body>
+
+      root.innerHTML = '<div class="msg">Missing query parameter. Provide ?src=... or ?lpa=...</div>';
+    })();
+  </script>
+</body>
 </html>
